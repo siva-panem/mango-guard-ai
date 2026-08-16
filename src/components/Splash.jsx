@@ -1,96 +1,88 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Logo from "./Logo.jsx";
 import { useApp } from "../context/AppContext.jsx";
 
+const LOADER_MSGS = [
+  "Initializing AI...",
+  "Loading Machine Learning Models...",
+  "Preparing Spectral Imaging...",
+  "Optimizing Detection Engine...",
+  "Almost Ready...",
+];
+
 export default function Splash() {
   const { setView, t } = useApp();
-
-  useEffect(() => {
-    const timer = setTimeout(() => setView("landing"), 3400);
-    return () => clearTimeout(timer);
-  }, [setView]);
-
-  const leaves = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, i) => ({
-        left: `${(i * 7.3 + 4) % 100}%`,
-        delay: `${(i % 7) * 0.8}s`,
-        duration: `${5 + (i % 5) * 1.4}s`,
-        scale: 0.7 + ((i * 13) % 10) / 12,
-        hue: i % 3,
-      })),
-    []
-  );
+  const [shown, setShown] = useState(0);
+  const [progress, setProgress] = useState(0);
 
   const title = t("appName");
+  const titleDone = shown >= title.length;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const iv = setInterval(() => {
+        setShown((n) => (n >= title.length ? n : n + 1));
+      }, 55);
+      return () => clearInterval(iv);
+    }, 1900);
+    return () => clearTimeout(timer);
+  }, [title]);
+
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setProgress((p) => {
+        if (p >= 100) {
+          clearInterval(iv);
+          setTimeout(() => setView("landing"), 500);
+          return 100;
+        }
+        return Math.min(100, p + Math.random() * 12 + 6);
+      });
+    }, 260);
+    return () => clearInterval(iv);
+  }, [setView]);
+
+  const msgIndex = Math.min(Math.floor(progress / 22), LOADER_MSGS.length - 1);
 
   return (
     <div className="splash" onClick={() => setView("landing")}>
-      <div className="rings" />
-      <div className="rings r2" />
-      <div className="rings r3" />
-
-      {leaves.map((l, i) => (
-        <span
-          key={i}
-          className="splash-leaf"
-          style={{
-            left: l.left,
-            animationDelay: l.delay,
-            animationDuration: l.duration,
-            transform: `scale(${l.scale})`,
-            background:
-              l.hue === 0
-                ? "linear-gradient(135deg,#4ade80,#15803d)"
-                : l.hue === 1
-                ? "linear-gradient(135deg,#86efac,#16a34a)"
-                : "linear-gradient(135deg,#fbbf24,#d97706)",
-          }}
-        />
-      ))}
-
       <div className="splash-inner">
         <motion.div
           className="logo-wrap"
-          initial={{ scale: 0.2, rotate: -30, opacity: 0 }}
-          animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 160, damping: 14 }}
+          initial={{ opacity: 0, scale: 0.5, filter: "blur(6px)" }}
+          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+          transition={{ duration: 1, ease: [0.2, 0.8, 0.2, 1] }}
         >
           <Logo size={110} />
         </motion.div>
 
-        <h1>
-          {title.split(" ").map((word, i) => (
-            <motion.span
-              key={i}
-              initial={{ opacity: 0, y: 34, filter: "blur(8px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              transition={{ delay: 0.35 + i * 0.16, duration: 0.7, ease: "easeOut" }}
-              style={{ display: "inline-block", marginRight: "0.22em" }}
-            >
-              {word}
-            </motion.span>
-          ))}
-        </h1>
+        <motion.h1
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.9, duration: 0.3 }}
+        >
+          {title.slice(0, shown)}
+        </motion.h1>
 
         <motion.p
           className="tagline"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.85, duration: 0.7 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: titleDone ? 1 : 0 }}
+          transition={{ duration: 0.6 }}
         >
           {t("splashSub")}
         </motion.p>
 
-        <motion.p
-          className="hint"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.4 }}
+        <div
+          className="splash-loader"
+          style={{ opacity: titleDone ? 1 : 0, transition: "opacity .5s ease" }}
         >
-          {t("splashHint")}
-        </motion.p>
+          <div className="meter">
+            <div className="meter-fill" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="meter-text">{LOADER_MSGS[msgIndex]}</p>
+        </div>
       </div>
     </div>
   );

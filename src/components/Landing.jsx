@@ -1,10 +1,7 @@
-import { Suspense, lazy } from "react";
 import { motion } from "framer-motion";
 import { ScanLine, Radar, FileText, Languages, MessageCircleMore, WifiOff } from "lucide-react";
 import Logo from "./Logo.jsx";
 import { useApp } from "../context/AppContext.jsx";
-
-const MangoScene = lazy(() => import("./three/MangoScene.jsx"));
 
 const fadeUp = {
   initial: { opacity: 0, y: 30 },
@@ -27,13 +24,6 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <div className="canvas-wrap">
-        <Suspense fallback={null}>
-          <MangoScene />
-        </Suspense>
-      </div>
-      <div className="scrim" />
-
       <div className="container" style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
         <nav>
           <div className="nav-brand">

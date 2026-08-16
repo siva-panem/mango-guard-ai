@@ -4,6 +4,8 @@ import {
   Home as HomeIcon,
   ScanLine,
   History,
+  BookOpen,
+  FileText,
   Settings as SettingsIcon,
   LogOut,
   Moon,
@@ -20,6 +22,8 @@ import { LANGS } from "../i18n.js";
 import HomePage from "../pages/Home.jsx";
 import ScanPage from "../pages/Scan.jsx";
 import HistoryPage from "../pages/History.jsx";
+import LibraryPage from "../pages/Library.jsx";
+import ReportsPage from "../pages/Reports.jsx";
 import SettingsPage from "../pages/Settings.jsx";
 
 export default function Dashboard() {
@@ -32,6 +36,8 @@ export default function Dashboard() {
     { id: "home", icon: HomeIcon, label: t("navHome") },
     { id: "scan", icon: ScanLine, label: t("navScan") },
     { id: "history", icon: History, label: t("navHistory") },
+    { id: "library", icon: BookOpen, label: t("navLibrary") },
+    { id: "reports", icon: FileText, label: t("navReports") },
     { id: "settings", icon: SettingsIcon, label: t("navSettings") },
   ];
 
@@ -121,6 +127,8 @@ export default function Dashboard() {
               {page === "home" && <HomePage goTo={setPage} />}
               {page === "scan" && <ScanPage />}
               {page === "history" && <HistoryPage goTo={setPage} />}
+              {page === "library" && <LibraryPage />}
+              {page === "reports" && <ReportsPage />}
               {page === "settings" && <SettingsPage />}
             </motion.div>
           </AnimatePresence>

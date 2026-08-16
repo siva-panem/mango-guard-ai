@@ -3,12 +3,15 @@ import Splash from "./components/Splash.jsx";
 import Landing from "./components/Landing.jsx";
 import Login from "./components/Login.jsx";
 import Dashboard from "./components/Dashboard.jsx";
+import Atmosphere from "./components/Atmosphere.jsx";
 
 export default function App() {
   const { view } = useApp();
 
-  if (view === "splash") return <Splash />;
-  if (view === "landing") return <Landing />;
-  if (view === "login") return <Login />;
-  return <Dashboard />;
+  return (
+    <>
+      <Atmosphere />
+      {view === "splash" ? <Splash /> : view === "landing" ? <Landing /> : view === "login" ? <Login /> : <Dashboard />}
+    </>
+  );
 }

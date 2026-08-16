@@ -30,7 +30,7 @@ function save(key, value) {
 export function AppProvider({ children }) {
   const [view, setView] = useState("splash");
   const [user, setUser] = useState(() => load(LS.user, null));
-  const [theme, setTheme] = useState(() => load(LS.theme, "light"));
+  const [theme, setTheme] = useState(() => load(LS.theme, "dark"));
   const [language, setLanguage] = useState(() => load(LS.lang, "en"));
   const [scans, setScans] = useState(() => load(LS.scans, []));
   const [prefs, setPrefs] = useState(() => load(LS.prefs, { notifs: true, autoSave: true }));
