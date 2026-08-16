@@ -1,30 +1,16 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, MessageSquareText, ShieldCheck, Loader2 } from "lucide-react";
+import { ArrowLeft, Mail, ShieldCheck, Loader2 } from "lucide-react";
 import Logo from "./Logo.jsx";
 import { useApp } from "../context/AppContext.jsx";
 
-const MangoScene = lazy(() => import("./three/MangoScene.jsx"));
-
-const CODES = [
-  { code: "+91", country: "India" },
-  { code: "+880", country: "Bangladesh" },
-  { code: "+1", country: "USA" },
-  { code: "+234", country: "Nigeria" },
-  { code: "+92", country: "Pakistan" },
-  { code: "+66", country: "Thailand" },
-  { code: "+27", country: "South Africa" },
-  { code: "+52", country: "Mexico" },
-];
-
 export default function Login() {
   const { t, login, toast, setView } = useApp();
-  const [step, setStep] = useState("phone");
-  const [countryCode, setCountryCode] = useState("+91");
-  const [phone, setPhone] = useState("");
+  const [step, setStep] = useState("email");
+  const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [generatedOtp, setGeneratedOtp] = useState("");
+  const [otpToken, setOtpToken] = useState("");
   const [timer, setTimer] = useState(0);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -37,23 +23,35 @@ export default function Login() {
     return () => clearInterval(id);
   }, [timer]);
 
-  const sendOtp = () => {
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 7) {
-      setError(t("phoneRequired"));
+  const sendOtp = async () => {
+    const clean = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setError(t("emailRequired"));
       return;
     }
     setError("");
     setSending(true);
-    setTimeout(() => {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      setGeneratedOtp(code);
+    try {
+      const r = await fetch("/api/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean, name }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(data.error === "not_configured" ? t("otpNotConfigured") : t("otpFailed"));
+        return;
+      }
+      setOtpToken(data.token);
       setTimer(30);
-      setSending(false);
       setStep("otp");
       setOtp(["", "", "", "", "", ""]);
-      toast(`${t("otpSentToast")} · ${t("otpSent")} ${countryCode} ${digits}`);
-    }, 900);
+      toast(`${t("otpSentToast")} · ${t("otpSent")} ${clean}`);
+    } catch {
+      setError(t("otpFailed"));
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleOtpChange = (i, value) => {
@@ -74,35 +72,37 @@ export default function Login() {
     inputRefs.current[Math.min(text.length, 5)]?.focus();
   };
 
-  const verifyOtp = () => {
+  const verifyOtp = async () => {
     const code = otp.join("");
     if (code.length < 6) {
       setError(t("otpRequired"));
       return;
     }
     setVerifying(true);
-    setTimeout(() => {
-      if (code === generatedOtp) {
-        login(`${countryCode} ${phone}`, code, name);
-        toast(t("welcomeToast"), "success");
-      } else {
+    try {
+      const r = await fetch("/api/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: otpToken, code, name }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
         setError(t("otpError"));
         setOtp(["", "", "", "", "", ""]);
         inputRefs.current[0]?.focus();
+        return;
       }
+      login(data.email, data.name, data.token);
+      toast(t("welcomeToast"), "success");
+    } catch {
+      setError(t("verifyFailed"));
+    } finally {
       setVerifying(false);
-    }, 800);
+    }
   };
 
   return (
     <div className="auth-wrap">
-      <div className="canvas-wrap">
-        <Suspense fallback={null}>
-          <MangoScene />
-        </Suspense>
-      </div>
-      <div className="scrim" />
-
       <motion.div className="auth-card glass" initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6, ease: "easeOut" }}>
         <button className="icon-btn" style={{ position: "absolute", top: 18, left: 18 }} onClick={() => setView("landing")} title="Back">
           <ArrowLeft size={19} />
@@ -117,50 +117,38 @@ export default function Login() {
         </div>
 
         <AnimatePresence mode="wait">
-          {step === "phone" ? (
-            <motion.div key="phone" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.3 }}>
+          {step === "email" ? (
+            <motion.div key="email" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.3 }}>
               <div className="field">
-                <label>{t("phoneLabel")}</label>
-                <div className="control">
-                  <select value={countryCode} onChange={(e) => setCountryCode(e.target.value)}>
-                    {CODES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} · {c.country}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={13}
-                    placeholder={t("phonePlaceholder")}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && sendOtp()}
-                  />
-                </div>
+                <label>{t("emailLabel")}</label>
+                <input
+                  type="email"
+                  inputMode="email"
+                  placeholder={t("emailPlaceholder")}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && sendOtp()}
+                />
               </div>
               <div className="field">
-                <label>{t("displayName")} <span style={{ textTransform: "none", fontWeight: 400, color: "var(--muted)" }}>({t("optional")})</span></label>
-                <input
-                  type="text"
-                  placeholder={t("namePlaceholder")}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
+                <label>
+                  {t("displayName")}{" "}
+                  <span style={{ textTransform: "none", fontWeight: 400, color: "var(--muted)" }}>({t("optional")})</span>
+                </label>
+                <input type="text" placeholder={t("namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               {error && <p style={{ color: "#ef4444", fontSize: "0.88rem", marginBottom: 12 }}>{error}</p>}
               <button className="btn btn-primary" style={{ width: "100%" }} onClick={sendOtp} disabled={sending}>
-                {sending ? <Loader2 size={19} className="spin" /> : <MessageSquareText size={19} />}
+                {sending ? <Loader2 size={19} className="spin" /> : <Mail size={19} />}
                 {t("sendOtp")}
               </button>
             </motion.div>
           ) : (
             <motion.div key="otp" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.3 }}>
-              <div className="otp-demo">
-                <ShieldCheck size={18} />
+              <div className="otp-demo" style={{ background: "rgba(0,200,83,0.1)", borderColor: "rgba(0,200,83,0.25)" }}>
+                <Mail size={18} />
                 <span>
-                  {t("demoOtp")} <code>{generatedOtp}</code>
+                  {t("otpSent")} <b>{email}</b>
                 </span>
               </div>
               <div className="field">
@@ -199,7 +187,6 @@ export default function Login() {
                   <button onClick={sendOtp}>{t("resend")}</button>
                 )}
               </div>
-              <div className="auth-foot">{t("demoNotice")}</div>
             </motion.div>
           )}
         </AnimatePresence>

@@ -5,6 +5,7 @@ const AppContext = createContext(null);
 
 const LS = {
   user: "mga_user",
+  token: "mga_token",
   theme: "mga_theme",
   lang: "mga_lang",
   scans: "mga_scans",
@@ -68,14 +69,16 @@ export function AppProvider({ children }) {
     }, 3400);
   }, []);
 
-  const login = useCallback((phone, code, name) => {
+  const login = useCallback((email, name, token) => {
     const displayName = (name || "").trim() || "Farmer";
-    setUser({ phone, code, name: displayName, since: Date.now() });
+    setUser({ email, name: displayName, since: Date.now() });
+    save(LS.token, token);
     setView("app");
   }, []);
 
   const logout = useCallback(() => {
     setUser(null);
+    save(LS.token, "");
     setView("landing");
   }, []);
 
