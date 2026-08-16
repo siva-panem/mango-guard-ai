@@ -219,6 +219,30 @@ a {
   border-color: var(--border-strong);
   color: var(--text);
 }
+.btn-google {
+  background: #F5FFF7;
+  color: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.btn-google:hover {
+  filter: brightness(0.97);
+  transform: translateY(-2px);
+}
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 .btn-ghost:hover {
   border-color: var(--green-500);
   transform: translateY(-2px);

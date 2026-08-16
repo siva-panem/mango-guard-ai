@@ -38,6 +38,19 @@ export function AppProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("auth");
+    if (token) {
+      const email = params.get("email") || "";
+      const name = params.get("name") || "Farmer";
+      setUser({ email, name, since: Date.now() });
+      save(LS.token, token);
+      setView("app");
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     save(LS.theme, theme);
   }, [theme]);
